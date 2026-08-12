@@ -1,0 +1,496 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model GalleryImage {
+  id      String       @id
+  url     String
+  alt     String       @default("")
+  order   Int          @default(0)
+  albumId String
+  album   GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+}
+
+model AboutContent {
+  id                 String               @id
+  overviewTitle      String               @default("")
+  overviewText       String               @default("")
+  historyTitle       String               @default("")
+  historyText        String               @default("")
+  foundedYear        Int                  @default(1952)
+  visionTitle        String               @default("")
+  visionText         String               @default("")
+  missionTitle       String               @default("")
+  missionText        String               @default("")
+  principalName      String               @default("")
+  principalTitle     String               @default("")
+  principalMessage   String               @default("")
+  principalImage     String               @default("")
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime
+  Achievement        Achievement[]
+  CoreValue          CoreValue[]
+  InfrastructureItem InfrastructureItem[]
+}
+
+model AcademicsContent {
+  id                  String                @id
+  methodologyTitle    String                @default("")
+  methodologyText     String                @default("")
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime
+  CurriculumHighlight CurriculumHighlight[]
+  Department          Department[]
+  Facility            Facility[]
+  Programme           Programme[]
+}
+
+model Achievement {
+  id           String        @id
+  title        String
+  text         String
+  year         String
+  aboutId      String?
+  AboutContent AboutContent? @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+}
+
+model AdmissionDate {
+  id                String             @id
+  title             String
+  date              String
+  admissionsId      String?
+  AdmissionsContent AdmissionsContent? @relation(fields: [admissionsId], references: [id], onDelete: Cascade)
+}
+
+model AdmissionStep {
+  id                String             @id
+  title             String
+  text              String
+  order             Int                @default(0)
+  admissionsId      String?
+  AdmissionsContent AdmissionsContent? @relation(fields: [admissionsId], references: [id], onDelete: Cascade)
+}
+
+model AdmissionsContent {
+  id               String             @id
+  processTitle     String             @default("")
+  eligibilityTitle String             @default("")
+  eligibilityText  String             @default("")
+  documentsTitle   String             @default("")
+  feeTitle         String             @default("")
+  datesTitle       String             @default("")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  AdmissionDate    AdmissionDate[]
+  AdmissionStep    AdmissionStep[]
+  FAQ              FAQ[]
+  FeeStructure     FeeStructure[]
+  RequiredDocument RequiredDocument[]
+}
+
+model CoreValue {
+  id           String        @id
+  title        String
+  text         String
+  icon         String
+  order        Int           @default(0)
+  aboutId      String?
+  AboutContent AboutContent? @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+}
+
+model CurriculumHighlight {
+  id               String            @id
+  title            String
+  text             String
+  icon             String
+  academicsId      String?
+  AcademicsContent AcademicsContent? @relation(fields: [academicsId], references: [id], onDelete: Cascade)
+}
+
+model Department {
+  id               String            @id
+  title            String
+  headName         String
+  headImage        String            @default("")
+  academicsId      String?
+  AcademicsContent AcademicsContent? @relation(fields: [academicsId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id          String   @id
+  title       String
+  description String
+  date        DateTime
+  venue       String   @default("")
+  image       String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+}
+
+model FAQ {
+  id                String             @id
+  question          String
+  answer            String
+  order             Int                @default(0)
+  admissionsId      String?
+  AdmissionsContent AdmissionsContent? @relation(fields: [admissionsId], references: [id], onDelete: Cascade)
+}
+
+model Facility {
+  id               String            @id
+  title            String
+  text             String
+  icon             String
+  image            String            @default("")
+  academicsId      String?
+  AcademicsContent AcademicsContent? @relation(fields: [academicsId], references: [id], onDelete: Cascade)
+}
+
+model FeeStructure {
+  id                String             @id
+  grade             String
+  annualFee         String
+  admissionsId      String?
+  AdmissionsContent AdmissionsContent? @relation(fields: [admissionsId], references: [id], onDelete: Cascade)
+}
+
+model GalleryAlbum {
+  id         String         @id
+  title      String
+  category   String
+  coverImage String         @default("")
+  order      Int            @default(0)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime
+  images     GalleryImage[]
+}
+
+model HomeContent {
+  id               String            @id
+  heroTitle        String            @default("Where Excellence Meets Character")
+  heroSubtitle     String            @default("")
+  heroCtaText      String            @default("Begin Your Journey")
+  heroImage        String            @default("")
+  introTitle       String            @default("")
+  introText        String            @default("")
+  principalName    String            @default("")
+  principalTitle   String            @default("")
+  principalMessage String            @default("")
+  principalImage   String            @default("")
+  statStudents     Int               @default(2400)
+  statFaculty      Int               @default(160)
+  statYears        Int               @default(72)
+  statPassRate     String            @default("98.7%")
+  ctaTitle         String            @default("")
+  ctaSubtitle      String            @default("")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime
+  Testimonial      Testimonial[]
+  WhyChooseUsItem  WhyChooseUsItem[]
+  HeroImage        HeroImage[]
+}
+
+model HeroImage {
+  id          String       @id
+  url         String
+  alt         String       @default("")
+  order       Int          @default(0)
+  homeId      String?
+  HomeContent HomeContent? @relation(fields: [homeId], references: [id], onDelete: Cascade)
+}
+
+model InfrastructureItem {
+  id           String        @id
+  title        String
+  text         String
+  icon         String
+  image        String        @default("")
+  aboutId      String?
+  AboutContent AboutContent? @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+}
+
+model Inquiry {
+  id              String        @id
+  name            String
+  parentName      String?
+  studentName     String?
+  email           String
+  phone           String
+  classInterested String?
+  message         String?
+  status          InquiryStatus @default(NEW)
+  source          String        @default("website")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime
+}
+
+model MediaAsset {
+  id        String   @id
+  url       String
+  publicId  String
+  alt       String   @default("")
+  width     Int?
+  height    Int?
+  format    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Notice {
+  id          String         @id
+  title       String
+  content     String
+  category    NoticeCategory @default(GENERAL)
+  isPinned    Boolean        @default(false)
+  attachment  String         @default("")
+  publishedAt DateTime       @default(now())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime
+}
+
+model Programme {
+  id               String            @id
+  title            String
+  text             String
+  ageRange         String
+  icon             String
+  order            Int               @default(0)
+  academicsId      String?
+  AcademicsContent AcademicsContent? @relation(fields: [academicsId], references: [id], onDelete: Cascade)
+}
+
+model RequiredDocument {
+  id                String             @id
+  title             String
+  admissionsId      String?
+  AdmissionsContent AdmissionsContent? @relation(fields: [admissionsId], references: [id], onDelete: Cascade)
+}
+
+model Testimonial {
+  id          String       @id
+  name        String
+  role        String
+  text        String
+  image       String       @default("")
+  order       Int          @default(0)
+  rating      Int          @default(5)
+  homeId      String?
+  HomeContent HomeContent? @relation(fields: [homeId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id        String   @id
+  email     String   @unique
+  name      String
+  password  String
+  role      UserRole @default(EDITOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model WebsiteSettings {
+  id            String   @id
+  schoolName    String   @default("Greenwood International Academy")
+  tagline       String   @default("")
+  logo          String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  address       String   @default("")
+  googleMapsUrl String   @default("")
+  facebookUrl   String   @default("")
+  instagramUrl  String   @default("")
+  twitterUrl    String   @default("")
+  youtubeUrl    String   @default("")
+  linkedinUrl   String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime
+}
+
+model WhyChooseUsItem {
+  id          String       @id
+  title       String
+  text        String
+  icon        String
+  order       Int          @default(0)
+  homeId      String?
+  HomeContent HomeContent? @relation(fields: [homeId], references: [id], onDelete: Cascade)
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR
+}
+
+enum NoticeCategory {
+  GENERAL
+  ACADEMIC
+  ADMISSION
+  EVENT
+  URGENT
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+model ExperienceStage {
+  id               String   @id
+  title            String
+  slug             String   @unique
+  description      String
+  shortDescription String   @default("")
+  icon             String   @default("Sparkles")
+  image            String   @default("")
+  videoUrl         String   @default("")
+  highlights       String[] @default([])
+  sourceType       String   @default("CUSTOM")
+  sourceReference  String   @default("")
+  ctaLabel         String   @default("Explore")
+  ctaLink          String   @default("/academics")
+  order            Int      @default(0)
+  isPublished      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime
+}
+
+model ExperienceInterest {
+  id              String   @id
+  title           String
+  slug            String   @unique
+  description     String   @default("")
+  icon            String   @default("Compass")
+  image           String   @default("")
+  sourceType      String   @default("CUSTOM")
+  sourceReference String   @default("")
+  ctaLabel        String   @default("Explore Category")
+  ctaLink         String   @default("/academics")
+  order           Int      @default(0)
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime
+}
+
+model SportsContent {
+  id                    String             @id
+  pageTitle             String             @default("Sports & Athletics")
+  heroEyebrow           String             @default("Athletic Excellence")
+  heroHeading           String             @default("Sports & Athletics")
+  heroDescription       String             @default("")
+  heroImage             String             @default("")
+  heroImageAlt          String             @default("")
+  isPublished           Boolean            @default(true)
+  philosophyTitle       String             @default("Athletic Philosophy")
+  philosophyHeading     String             @default("Building Champions in Sports & Life")
+  philosophyDescription String             @default("")
+  coachingTitle         String             @default("Coaching & Training")
+  coachingDescription   String             @default("")
+  coachingImage         String             @default("")
+  coachingHighlights    String[]           @default([])
+  ctaHeading            String             @default("")
+  ctaDescription        String             @default("")
+  ctaButtonLabel        String             @default("Apply for Admissions")
+  ctaDestination        String             @default("/admissions")
+  ctaEnabled            Boolean            @default(true)
+  seoTitle              String             @default("")
+  seoDescription        String             @default("")
+  seoOgImage            String             @default("")
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime
+  SportDiscipline       SportDiscipline[]
+  SportsAchievement     SportsAchievement[]
+  PhilosophyPillar      PhilosophyPillar[]
+}
+
+model SportDiscipline {
+  id            String         @id
+  title         String
+  description   String         @default("")
+  image         String         @default("")
+  icon          String         @default("Activity")
+  category      String         @default("")
+  order         Int            @default(0)
+  isActive      Boolean        @default(true)
+  sportsId      String?
+  SportsContent SportsContent? @relation(fields: [sportsId], references: [id], onDelete: Cascade)
+}
+
+model SportsAchievement {
+  id            String         @id
+  title         String
+  description   String         @default("")
+  image         String         @default("")
+  year          String         @default("")
+  order         Int            @default(0)
+  isVisible     Boolean        @default(true)
+  sportsId      String?
+  SportsContent SportsContent? @relation(fields: [sportsId], references: [id], onDelete: Cascade)
+}
+
+model PhilosophyPillar {
+  id            String         @id
+  title         String
+  description   String         @default("")
+  icon          String         @default("CheckCircle2")
+  order         Int            @default(0)
+  isActive      Boolean        @default(true)
+  sportsId      String?
+  SportsContent SportsContent? @relation(fields: [sportsId], references: [id], onDelete: Cascade)
+}
+
+model FacilitiesContent {
+  id                        String                 @id
+  pageTitle                 String                 @default("Campus & Facilities")
+  heroEyebrow               String                 @default("Infrastructure Excellence")
+  heroHeading               String                 @default("Campus & Facilities")
+  heroDescription           String                 @default("")
+  heroImage                 String                 @default("")
+  heroImageAlt              String                 @default("")
+  isPublished               Boolean                @default(true)
+  overviewTitle             String                 @default("Infrastructure Excellence")
+  overviewHeading           String                 @default("Designed for Inspiring Learning")
+  overviewDescription       String                 @default("")
+  sustainabilityTitle       String                 @default("Sustainability & Environment")
+  sustainabilityDescription String                 @default("")
+  ctaHeading                String                 @default("")
+  ctaDescription            String                 @default("")
+  ctaButtonLabel            String                 @default("Book Campus Visit")
+  ctaDestination            String                 @default("/admissions")
+  ctaEnabled                Boolean                @default(true)
+  seoTitle                  String                 @default("")
+  seoDescription            String                 @default("")
+  seoOgImage                String                 @default("")
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime
+  FacilityItem              FacilityItem[]
+  EnvironmentHighlight      EnvironmentHighlight[]
+}
+
+model FacilityItem {
+  id                String             @id
+  title             String
+  description       String             @default("")
+  image             String             @default("")
+  icon              String             @default("Building2")
+  category          String             @default("")
+  order             Int                @default(0)
+  isActive          Boolean            @default(true)
+  facilitiesId      String?
+  FacilitiesContent FacilitiesContent? @relation(fields: [facilitiesId], references: [id], onDelete: Cascade)
+}
+
+model EnvironmentHighlight {
+  id                String             @id
+  title             String
+  description       String             @default("")
+  icon              String             @default("CheckCircle2")
+  order             Int                @default(0)
+  isVisible         Boolean            @default(true)
+  facilitiesId      String?
+  FacilitiesContent FacilitiesContent? @relation(fields: [facilitiesId], references: [id], onDelete: Cascade)
+}
