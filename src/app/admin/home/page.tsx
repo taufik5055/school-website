@@ -29,8 +29,7 @@ const whyChooseFields: FieldConfig[] = [
 const testimonialFields: FieldConfig[] = [
   { key: "name", label: "Person Name", required: true },
   { key: "role", label: "Role / Relationship (e.g. Parent, Student, Alumni, Teacher)", required: true },
-  { key: "text", label: "Testimonial / Feedback", type: "textarea", required: true },
-  { key: "rating", label: "Rating (1–5 Stars)", type: "rating", required: true },
+  { key: "text", label: "Quote / Story", type: "textarea", required: true },
   { key: "image", label: "Image URL", placeholder: "https://res.cloudinary.com/..." },
   { key: "order", label: "Order", type: "number" },
 ]

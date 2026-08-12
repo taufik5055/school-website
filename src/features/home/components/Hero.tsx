@@ -54,7 +54,7 @@ export function Hero({ title, subtitle, ctaText, statLabel, statValue, heroImage
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-navy-600 leading-[1.1] mb-6">{title}</h1>
             <p className="text-lg text-navy-400 leading-relaxed max-w-lg mb-8">{subtitle}</p>
             <div className="flex flex-wrap gap-4 mb-10">
-              <Link href="/admissions"><Button variant="primary" size="lg">{ctaText} <ArrowRight size={14} /></Button></Link>
+              <Link href="#journey"><Button variant="primary" size="lg">{ctaText} <ArrowRight size={14} /></Button></Link>
               <Link href="/facilities"><Button variant="secondary" size="lg">Explore Campus</Button></Link>
             </div>
           </motion.div>

@@ -28,7 +28,7 @@ export function StudentJourney({ stages }: StudentJourneyProps) {
   const IconComponent = iconMap[activeStage.icon || ""] || Sparkles
 
   return (
-    <section className="py-20 bg-white border-b border-navy-100">
+    <section id="journey" className="py-20 bg-white border-b border-navy-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <h2 className="text-xs font-semibold text-gold-600 uppercase tracking-widest mb-3">

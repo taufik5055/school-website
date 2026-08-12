@@ -14,10 +14,10 @@ export function Footer() {
   }, [])
 
   const schoolName = settings?.schoolName || "Greenwood International Academy"
-  const tagline = settings?.tagline || "Nurturing future-ready leaders through academic excellence, character, and community."
-  const phone = settings?.phone || "+91 80 2345 6789"
-  const email = settings?.email || "info@greenwood.edu"
-  const address = settings?.address || "42, Academy Lane, Vasant Nagar, Bengaluru 560056"
+  const tagline = settings?.tagline || "Empowering Minds, Shaping Futures"
+  const phone = settings?.phone || ""
+  const email = settings?.email || ""
+  const address = settings?.address || ""
   const year = new Date().getFullYear()
 
   const quickLinks = [
@@ -45,7 +45,7 @@ export function Footer() {
           {/* Brand Area */}
           <div>
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-lg bg-gold-500 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-gold-500 flex items-center justify-center flex-shrink-0">
                 <GraduationCap className="text-navy-800" size={18} />
               </div>
               <div>
@@ -119,9 +119,12 @@ export function Footer() {
           <p className="text-xs text-navy-400">
             &copy; {year} {schoolName}. All rights reserved.
           </p>
-          <div className="flex gap-6 text-xs text-navy-400">
+          <div className="flex items-center gap-6 text-xs text-navy-400">
             <span className="hover:text-gold-500 cursor-pointer transition">Privacy Policy</span>
             <span className="hover:text-gold-500 cursor-pointer transition">Terms of Service</span>
+            <Link href="/admin/login" className="hover:text-gold-500 transition font-medium">
+              Staff Login
+            </Link>
           </div>
         </div>
       </div>

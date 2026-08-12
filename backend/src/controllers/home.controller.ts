@@ -41,7 +41,7 @@ const testimonialSchema = z.object({
   text: z.string().min(1),
   image: z.string().default(""),
   order: z.number().default(0),
-  rating: z.number().min(1).max(5).default(5),
+  rating: z.number().optional().default(5),
 })
 
 function formatHomeData(home: any) {
