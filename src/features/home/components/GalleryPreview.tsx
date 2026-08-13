@@ -7,6 +7,7 @@ import Image from "next/image"
 import { ChevronRight, X, ChevronLeft } from "lucide-react"
 import { SectionHeading } from "@/components/ui/SectionHeading"
 import type { GalleryAlbum, GalleryImage } from "@/types"
+import { cloudinaryLoader, getOptimizedCloudinaryUrl } from "@/lib/cloudinary"
 
 interface GalleryPreviewProps {
   albums: GalleryAlbum[]
@@ -82,6 +83,8 @@ export function GalleryPreview({ albums, maxItems = 6 }: GalleryPreviewProps) {
                 width={600}
                 height={400}
                 className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
+                sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                loader={cloudinaryLoader}
               />
               <div className="absolute inset-0 bg-navy-600/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                 <span className="text-white font-display font-bold text-lg">
@@ -129,7 +132,7 @@ export function GalleryPreview({ albums, maxItems = 6 }: GalleryPreviewProps) {
             {/* Image */}
             <motion.img
               key={lightboxIndex}
-              src={previewImages[lightboxIndex].url}
+              src={getOptimizedCloudinaryUrl(previewImages[lightboxIndex].url, 1400)}
               alt={previewImages[lightboxIndex].alt || ""}
               className="relative z-10 max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl"
               initial={{ opacity: 0, scale: 0.9 }}

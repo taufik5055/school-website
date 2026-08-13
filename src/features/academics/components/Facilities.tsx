@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { SectionHeading } from "@/components/ui/SectionHeading"
 import type { Facility } from "@/types"
+import { cloudinaryLoader } from "@/lib/cloudinary"
 
 interface FacilitiesProps {
   facilities: Facility[]
@@ -69,6 +70,8 @@ export function Facilities({ facilities }: FacilitiesProps) {
                       width={600}
                       height={300}
                       className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                      loader={cloudinaryLoader}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-navy-600/30 to-transparent" />
                     {/* Icon overlay */}

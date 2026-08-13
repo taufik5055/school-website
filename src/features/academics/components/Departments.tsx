@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { SectionHeading } from "@/components/ui/SectionHeading"
 import type { Department } from "@/types"
+import { cloudinaryLoader } from "@/lib/cloudinary"
 
 interface DepartmentsProps {
   departments: Department[]
@@ -60,6 +61,8 @@ export function Departments({ departments }: DepartmentsProps) {
                       width={300}
                       height={300}
                       className="w-full h-full object-cover"
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw"
+                      loader={cloudinaryLoader}
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">

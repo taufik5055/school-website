@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary"
 
 interface AboutHeroProps {
   title: string
@@ -27,7 +28,7 @@ export function AboutHero({ title, subtitle, image }: AboutHeroProps) {
         className="absolute inset-0"
       >
         <img
-          src={imgSrc}
+          src={getOptimizedCloudinaryUrl(imgSrc, 1600)}
           alt={title}
           className="w-full h-full object-cover"
           onError={() => setImgSrc(FALLBACK_HERO_IMAGE)}

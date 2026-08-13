@@ -139,7 +139,7 @@ export default function UsersPage() {
       )}
 
       {loading ? <div className="animate-spin w-8 h-8 border-2 border-gold-500 border-t-transparent rounded-full mx-auto mt-12" /> : (
-        <div className="rounded-xl border border-navy-100 overflow-hidden shadow-sm">
+        <div className="rounded-xl border border-navy-100 overflow-x-auto shadow-sm">
           <table className="w-full">
             <thead><tr className="bg-navy-50 border-b border-navy-100"><th className="px-4 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Name</th><th className="px-4 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Email</th><th className="px-4 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Role</th><th className="px-4 py-3 text-right text-xs font-semibold text-navy-500 uppercase">Actions</th></tr></thead>
             <tbody>

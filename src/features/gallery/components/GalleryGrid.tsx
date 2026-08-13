@@ -8,6 +8,7 @@ import { GalleryFilter } from "@/features/gallery/components/GalleryFilter"
 import { Lightbox } from "@/features/gallery/components/Lightbox"
 import { SectionHeading } from "@/components/ui/SectionHeading"
 import type { GalleryAlbum, GalleryImage } from "@/types"
+import { cloudinaryLoader } from "@/lib/cloudinary"
 
 interface GalleryGridProps {
   albums: GalleryAlbum[]
@@ -139,6 +140,8 @@ export function GalleryGrid({
                   width={600}
                   height={400}
                   className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
+                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                  loader={cloudinaryLoader}
                 />
                 <div className="absolute inset-0 bg-navy-600/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-1">
                   <span className="text-white font-display font-bold text-lg">

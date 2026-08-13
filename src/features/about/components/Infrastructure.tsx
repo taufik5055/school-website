@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { SectionHeading } from "@/components/ui/SectionHeading"
 import type { InfrastructureItem } from "@/types"
+import { cloudinaryLoader } from "@/lib/cloudinary"
 
 interface InfrastructureProps {
   items: InfrastructureItem[]
@@ -62,6 +63,8 @@ export function Infrastructure({ items }: InfrastructureProps) {
                       width={600}
                       height={300}
                       className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                      loader={cloudinaryLoader}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-navy-600/30 to-transparent" />
                   </div>

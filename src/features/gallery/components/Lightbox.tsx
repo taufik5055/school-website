@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, ChevronLeft, ChevronRight } from "lucide-react"
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary"
 
 interface LightboxProps {
   images: { url: string; alt: string }[]
@@ -90,7 +91,7 @@ export function Lightbox({
             className="relative z-10 max-w-[90vw] max-h-[85vh]"
           >
             <img
-              src={currentImage.url}
+              src={getOptimizedCloudinaryUrl(currentImage.url, 1400)}
               alt={currentImage.alt}
               className="max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl"
             />

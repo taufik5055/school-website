@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { AuthProvider, useAuth } from "@/providers/AuthProvider"
 import { AdminSidebar } from "@/components/layout/AdminSidebar"
@@ -14,6 +14,12 @@ function AdminContentGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const { user, loading } = useAuth()
   const isLoginPage = pathname === "/admin/login"
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  // Close mobile drawer automatically when navigating to a new route
+  useEffect(() => {
+    setSidebarOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     if (!isLoginPage && !loading && (!user || !isAuthenticated())) {
@@ -50,11 +56,11 @@ function AdminContentGuard({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-navy-50/50">
-      <AdminSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <AdminTopbar />
-        <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+    <div className="flex min-h-screen bg-navy-50/50 w-full overflow-x-hidden">
+      <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="flex-1 flex flex-col min-w-0 w-full">
+        <AdminTopbar onMenuClick={() => setSidebarOpen(true)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-full">
           {children}
         </main>
       </div>

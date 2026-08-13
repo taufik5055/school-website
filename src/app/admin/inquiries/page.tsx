@@ -112,7 +112,7 @@ export default function InquiriesPage() {
       {loading ? (
         <div className="animate-spin w-8 h-8 border-2 border-gold-500 border-t-transparent rounded-full mx-auto mt-12" />
       ) : (
-        <div className="rounded-xl border border-navy-100 overflow-hidden shadow-sm">
+        <div className="rounded-xl border border-navy-100 overflow-x-auto shadow-sm">
           <table className="w-full">
             <thead>
               <tr className="bg-navy-50 border-b border-navy-100">
