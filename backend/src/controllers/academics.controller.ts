@@ -3,38 +3,39 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, reorderSchema, safeUrlSchema } from "../schemas/common"
 
 const academicsSchema = z.object({
-  methodologyTitle: z.string().min(1),
-  methodologyText: z.string().min(1),
-})
+  methodologyTitle: z.string().min(1, "Methodology title is required").max(255),
+  methodologyText: z.string().min(1, "Methodology text is required").max(10000),
+}).strict()
 
 const programmeSchema = z.object({
-  title: z.string().min(1),
-  text: z.string().min(1),
-  ageRange: z.string().min(1),
-  icon: z.string().min(1),
-  order: z.number().default(0),
-})
+  title: z.string().min(1).max(255),
+  text: z.string().min(1).max(2000),
+  ageRange: z.string().min(1).max(100),
+  icon: z.string().min(1).max(100),
+  order: z.number().int().min(0).default(0),
+}).strict()
 
 const departmentSchema = z.object({
-  title: z.string().min(1),
-  headName: z.string().min(1),
-  headImage: z.string().default(""),
-})
+  title: z.string().min(1).max(255),
+  headName: z.string().min(1).max(255),
+  headImage: safeUrlSchema.default(""),
+}).strict()
 
 const facilitySchema = z.object({
-  title: z.string().min(1),
-  text: z.string().min(1),
-  icon: z.string().min(1),
-  image: z.string().default(""),
-})
+  title: z.string().min(1).max(255),
+  text: z.string().min(1).max(2000),
+  icon: z.string().min(1).max(100),
+  image: safeUrlSchema.default(""),
+}).strict()
 
 const curriculumHighlightSchema = z.object({
-  title: z.string().min(1),
-  text: z.string().min(1),
-  icon: z.string().min(1),
-})
+  title: z.string().min(1).max(255),
+  text: z.string().min(1).max(2000),
+  icon: z.string().min(1).max(100),
+}).strict()
 
 const academicsIncludes = {
   Programme: { orderBy: { order: "asc" as const } },
@@ -107,33 +108,41 @@ export const academicsController = {
     },
   ],
 
-  updateProgramme: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.programme.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Programme not found" }); return }
+  updateProgramme: [
+    validate({ params: idParamSchema, body: programmeSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.programme.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Programme not found" }); return }
 
-    const updated = await prisma.programme.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.programme.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteProgramme: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.programme.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Programme not found" }); return }
+  deleteProgramme: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.programme.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Programme not found" }); return }
 
-    await prisma.programme.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.programme.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderProgrammes: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
+  reorderProgrammes: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
 
-    await Promise.all(items.map((item) =>
-      prisma.programme.update({ where: { id: item.id }, data: { order: item.order } })
-    ))
-    res.json({ success: true })
-  },
+      await Promise.all(items.map((item) =>
+        prisma.programme.update({ where: { id: item.id }, data: { order: item.order } })
+      ))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Departments CRUD ---
   createDepartment: [
@@ -149,23 +158,29 @@ export const academicsController = {
     },
   ],
 
-  updateDepartment: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.department.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Department not found" }); return }
+  updateDepartment: [
+    validate({ params: idParamSchema, body: departmentSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.department.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Department not found" }); return }
 
-    const updated = await prisma.department.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.department.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteDepartment: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.department.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Department not found" }); return }
+  deleteDepartment: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.department.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Department not found" }); return }
 
-    await prisma.department.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.department.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
   // --- Facilities CRUD ---
   createFacility: [
@@ -181,23 +196,29 @@ export const academicsController = {
     },
   ],
 
-  updateFacility: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.facility.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Facility not found" }); return }
+  updateFacility: [
+    validate({ params: idParamSchema, body: facilitySchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.facility.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Facility not found" }); return }
 
-    const updated = await prisma.facility.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.facility.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteFacility: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.facility.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Facility not found" }); return }
+  deleteFacility: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.facility.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Facility not found" }); return }
 
-    await prisma.facility.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.facility.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
   // --- Curriculum Highlights CRUD ---
   createCurriculumHighlight: [
@@ -213,21 +234,27 @@ export const academicsController = {
     },
   ],
 
-  updateCurriculumHighlight: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.curriculumHighlight.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Curriculum highlight not found" }); return }
+  updateCurriculumHighlight: [
+    validate({ params: idParamSchema, body: curriculumHighlightSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.curriculumHighlight.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Curriculum highlight not found" }); return }
 
-    const updated = await prisma.curriculumHighlight.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.curriculumHighlight.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteCurriculumHighlight: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.curriculumHighlight.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Curriculum highlight not found" }); return }
+  deleteCurriculumHighlight: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.curriculumHighlight.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Curriculum highlight not found" }); return }
 
-    await prisma.curriculumHighlight.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.curriculumHighlight.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 }

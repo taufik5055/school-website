@@ -1,26 +1,27 @@
 import { Router } from "express"
 import { aboutController } from "../controllers/about.controller"
 import { authenticate, authorize } from "../middleware/auth"
+import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
 
 const router = Router()
 
-router.get("/", aboutController.get)
-router.patch("/", authenticate, authorize("ADMIN", "EDITOR"), ...aboutController.update)
+router.get("/", publicLimiter, aboutController.get)
+router.patch("/", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...aboutController.update)
 
 // Core Values
-router.post("/core-values", authenticate, authorize("ADMIN", "EDITOR"), ...aboutController.createCoreValue)
-router.patch("/core-values/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.updateCoreValue)
-router.delete("/core-values/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.deleteCoreValue)
-router.patch("/core-values-reorder", authenticate, authorize("ADMIN", "EDITOR"), aboutController.reorderCoreValues)
+router.post("/core-values", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...aboutController.createCoreValue)
+router.patch("/core-values/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.updateCoreValue)
+router.delete("/core-values/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.deleteCoreValue)
+router.patch("/core-values-reorder", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.reorderCoreValues)
 
 // Infrastructure
-router.post("/infrastructure", authenticate, authorize("ADMIN", "EDITOR"), ...aboutController.createInfrastructure)
-router.patch("/infrastructure/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.updateInfrastructure)
-router.delete("/infrastructure/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.deleteInfrastructure)
+router.post("/infrastructure", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...aboutController.createInfrastructure)
+router.patch("/infrastructure/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.updateInfrastructure)
+router.delete("/infrastructure/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.deleteInfrastructure)
 
 // Achievements
-router.post("/achievements", authenticate, authorize("ADMIN", "EDITOR"), ...aboutController.createAchievement)
-router.patch("/achievements/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.updateAchievement)
-router.delete("/achievements/:id", authenticate, authorize("ADMIN", "EDITOR"), aboutController.deleteAchievement)
+router.post("/achievements", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...aboutController.createAchievement)
+router.patch("/achievements/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.updateAchievement)
+router.delete("/achievements/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, aboutController.deleteAchievement)
 
 export default router

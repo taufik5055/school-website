@@ -1,10 +1,11 @@
 import { Router } from "express"
 import { inquiriesController } from "../controllers/inquiries.controller"
 import { authenticate } from "../middleware/auth"
+import { inquiryLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
 
 const router = Router()
-router.post("/", ...inquiriesController.create)
-router.get("/", authenticate, inquiriesController.findAll)
-router.get("/:id", authenticate, inquiriesController.findById)
-router.patch("/:id/status", authenticate, ...inquiriesController.updateStatus)
-export default router
+router.post("/", inquiryLimiter, ...inquiriesController.create)
+router.get("/", authenticate, authenticatedLimiter, inquiriesController.findAll)
+router.get("/:id", authenticate, authenticatedLimiter, inquiriesController.findById)
+router.patch("/:id/status", authenticate, authenticatedLimiter, ...inquiriesController.updateStatus)
+export default router

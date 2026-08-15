@@ -3,46 +3,54 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, reorderSchema, safeUrlSchema } from "../schemas/common"
+
+const heroImageItemSchema = z.object({
+  id: z.string().optional(),
+  url: safeUrlSchema,
+  alt: z.string().max(255).optional(),
+  order: z.number().int().min(0).optional(),
+}).passthrough()
 
 const homeSchema = z.object({
-  heroTitle: z.string().min(1),
-  heroSubtitle: z.string().min(1),
-  heroCtaText: z.string().min(1),
-  heroImage: z.string().optional(),
-  heroImages: z.array(z.any()).optional(),
+  heroTitle: z.string().min(1).max(255),
+  heroSubtitle: z.string().min(1).max(1000),
+  heroCtaText: z.string().min(1).max(100),
+  heroImage: safeUrlSchema.optional(),
+  heroImages: z.array(heroImageItemSchema).max(10).optional(),
 
-  introTitle: z.string().min(1),
-  introText: z.string().min(1),
+  introTitle: z.string().min(1).max(255),
+  introText: z.string().min(1).max(5000),
 
-  principalName: z.string().min(1),
-  principalTitle: z.string().min(1),
-  principalMessage: z.string().min(1),
-  principalImage: z.string().optional(),
+  principalName: z.string().min(1).max(255),
+  principalTitle: z.string().min(1).max(255),
+  principalMessage: z.string().min(1).max(10000),
+  principalImage: safeUrlSchema.optional(),
 
-  statStudents: z.number(),
-  statFaculty: z.number(),
-  statYears: z.number(),
-  statPassRate: z.string(),
+  statStudents: z.number().int().min(0).max(100000),
+  statFaculty: z.number().int().min(0).max(10000),
+  statYears: z.number().int().min(0).max(500),
+  statPassRate: z.string().max(50),
 
-  ctaTitle: z.string().min(1),
-  ctaSubtitle: z.string().min(1),
-})
+  ctaTitle: z.string().min(1).max(255),
+  ctaSubtitle: z.string().min(1).max(1000),
+}).strict()
 
 const whyChooseUsSchema = z.object({
-  title: z.string().min(1),
-  text: z.string().min(1),
-  icon: z.string().min(1),
-  order: z.number().default(0),
-})
+  title: z.string().min(1).max(255),
+  text: z.string().min(1).max(2000),
+  icon: z.string().min(1).max(100),
+  order: z.number().int().min(0).default(0),
+}).strict()
 
 const testimonialSchema = z.object({
-  name: z.string().min(1),
-  role: z.string().min(1),
-  text: z.string().min(1),
-  image: z.string().default(""),
-  order: z.number().default(0),
-  rating: z.number().optional().default(5),
-})
+  name: z.string().min(1).max(255),
+  role: z.string().min(1).max(255),
+  text: z.string().min(1).max(5000),
+  image: safeUrlSchema.default(""),
+  order: z.number().int().min(0).default(0),
+  rating: z.number().int().min(1).max(5).optional().default(5),
+}).strict()
 
 function formatHomeData(home: any) {
   if (!home) return null
@@ -129,36 +137,44 @@ export const homeController = {
     },
   ],
 
-  updateWhyChooseUs: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.whyChooseUsItem.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Item not found" }); return }
+  updateWhyChooseUs: [
+    validate({ params: idParamSchema, body: whyChooseUsSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.whyChooseUsItem.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Item not found" }); return }
 
-    const updated = await prisma.whyChooseUsItem.update({
-      where: { id },
-      data: req.body,
-    })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.whyChooseUsItem.update({
+        where: { id },
+        data: req.body,
+      })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteWhyChooseUs: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.whyChooseUsItem.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Item not found" }); return }
+  deleteWhyChooseUs: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.whyChooseUsItem.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Item not found" }); return }
 
-    await prisma.whyChooseUsItem.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.whyChooseUsItem.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderWhyChooseUs: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
+  reorderWhyChooseUs: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
 
-    await Promise.all(items.map((item) =>
-      prisma.whyChooseUsItem.update({ where: { id: item.id }, data: { order: item.order } })
-    ))
-    res.json({ success: true })
-  },
+      await Promise.all(items.map((item) =>
+        prisma.whyChooseUsItem.update({ where: { id: item.id }, data: { order: item.order } })
+      ))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Testimonials CRUD ---
   createTestimonial: [
@@ -174,34 +190,42 @@ export const homeController = {
     },
   ],
 
-  updateTestimonial: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.testimonial.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Testimonial not found" }); return }
+  updateTestimonial: [
+    validate({ params: idParamSchema, body: testimonialSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.testimonial.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Testimonial not found" }); return }
 
-    const updated = await prisma.testimonial.update({
-      where: { id },
-      data: req.body,
-    })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.testimonial.update({
+        where: { id },
+        data: req.body,
+      })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteTestimonial: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.testimonial.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Testimonial not found" }); return }
+  deleteTestimonial: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.testimonial.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Testimonial not found" }); return }
 
-    await prisma.testimonial.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.testimonial.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderTestimonials: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
+  reorderTestimonials: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
 
-    await Promise.all(items.map((item) =>
-      prisma.testimonial.update({ where: { id: item.id }, data: { order: item.order } })
-    ))
-    res.json({ success: true })
-  },
+      await Promise.all(items.map((item) =>
+        prisma.testimonial.update({ where: { id: item.id }, data: { order: item.order } })
+      ))
+      res.json({ success: true })
+    },
+  ],
 }

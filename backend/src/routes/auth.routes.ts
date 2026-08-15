@@ -1,24 +1,13 @@
 import { Router } from "express"
-import rateLimit from "express-rate-limit"
-import { authController } from "../controllers/auth.controller"
+import { authController, loginSchema } from "../controllers/auth.controller"
 import { authenticate, authorize } from "../middleware/auth"
-
-export const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: "Too many login attempts. Please try again later.",
-  },
-  statusCode: 429,
-})
+import { authIpLimiter, authAccountBackoffMiddleware, authenticatedLimiter } from "../middleware/rateLimiter"
+import { validate } from "../middleware/validate"
 
 const router = Router()
 
-router.post("/login", loginLimiter, authController.login)
-router.post("/register", authenticate, authorize("ADMIN"), authController.createUser)
-router.get("/me", authenticate, authController.me)
+router.post("/login", validate(loginSchema), authIpLimiter, authAccountBackoffMiddleware, authController.login)
+router.post("/register", authenticate, authorize("ADMIN"), authenticatedLimiter, authController.createUser)
+router.get("/me", authenticate, authenticatedLimiter, authController.me)
 
-export default router
+export default router

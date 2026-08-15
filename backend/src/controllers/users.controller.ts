@@ -3,13 +3,14 @@ import { prisma } from "../config/database"
 import { authService } from "../services/auth.service"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema } from "../schemas/common"
 
 const createSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  name: z.string().min(1, "Name is required"),
-  password: z.string().min(8, "Password must be at least 8 characters long"),
+  email: z.string().email("Invalid email address").max(255, "Email is too long"),
+  name: z.string().min(1, "Name is required").max(255, "Name is too long"),
+  password: z.string().min(8, "Password must be at least 8 characters long").max(128, "Password is too long"),
   role: z.enum(["ADMIN", "EDITOR"], { errorMap: () => ({ message: "Role must be ADMIN or EDITOR" }) }),
-})
+}).strict()
 
 export const usersController = {
   findAll: async (_req: Request, res: Response, next: NextFunction) => {
@@ -43,29 +44,32 @@ export const usersController = {
     },
   ],
 
-  remove: async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const targetUser = await prisma.user.findUnique({ where: { id: req.params.id } })
-      if (!targetUser) {
-        res.status(404).json({ success: false, error: "User not found" })
-        return
-      }
-
-      if (targetUser.role === "ADMIN") {
-        const adminCount = await prisma.user.count({ where: { role: "ADMIN" } })
-        if (adminCount <= 1) {
-          res.status(409).json({
-            success: false,
-            error: "Cannot delete the last administrator account.",
-          })
+  remove: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const targetUser = await prisma.user.findUnique({ where: { id: req.params.id } })
+        if (!targetUser) {
+          res.status(404).json({ success: false, error: "User not found" })
           return
         }
-      }
 
-      await prisma.user.delete({ where: { id: req.params.id } })
-      res.json({ success: true })
-    } catch (err) {
-      next(err)
-    }
-  },
+        if (targetUser.role === "ADMIN") {
+          const adminCount = await prisma.user.count({ where: { role: "ADMIN" } })
+          if (adminCount <= 1) {
+            res.status(409).json({
+              success: false,
+              error: "Cannot delete the last administrator account.",
+            })
+            return
+          }
+        }
+
+        await prisma.user.delete({ where: { id: req.params.id } })
+        res.json({ success: true })
+      } catch (err) {
+        next(err)
+      }
+    },
+  ],
 }

@@ -3,49 +3,50 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, reorderSchema, safeUrlSchema } from "../schemas/common"
 
 // --- Zod Schemas ---
 
 const facilitiesPageSchema = z.object({
-  pageTitle: z.string().optional(),
-  heroEyebrow: z.string().optional(),
-  heroHeading: z.string().optional(),
-  heroDescription: z.string().optional(),
-  heroImage: z.string().optional(),
-  heroImageAlt: z.string().optional(),
+  pageTitle: z.string().max(255).optional(),
+  heroEyebrow: z.string().max(255).optional(),
+  heroHeading: z.string().max(255).optional(),
+  heroDescription: z.string().max(5000).optional(),
+  heroImage: safeUrlSchema.optional(),
+  heroImageAlt: z.string().max(255).optional(),
   isPublished: z.boolean().optional(),
-  overviewTitle: z.string().optional(),
-  overviewHeading: z.string().optional(),
-  overviewDescription: z.string().optional(),
-  sustainabilityTitle: z.string().optional(),
-  sustainabilityDescription: z.string().optional(),
-  ctaHeading: z.string().optional(),
-  ctaDescription: z.string().optional(),
-  ctaButtonLabel: z.string().optional(),
-  ctaDestination: z.string().optional(),
+  overviewTitle: z.string().max(255).optional(),
+  overviewHeading: z.string().max(255).optional(),
+  overviewDescription: z.string().max(5000).optional(),
+  sustainabilityTitle: z.string().max(255).optional(),
+  sustainabilityDescription: z.string().max(5000).optional(),
+  ctaHeading: z.string().max(255).optional(),
+  ctaDescription: z.string().max(5000).optional(),
+  ctaButtonLabel: z.string().max(100).optional(),
+  ctaDestination: safeUrlSchema.optional(),
   ctaEnabled: z.boolean().optional(),
-  seoTitle: z.string().optional(),
-  seoDescription: z.string().optional(),
-  seoOgImage: z.string().optional(),
-})
+  seoTitle: z.string().max(255).optional(),
+  seoDescription: z.string().max(1000).optional(),
+  seoOgImage: safeUrlSchema.optional(),
+}).strict()
 
 const facilityItemSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().default(""),
-  image: z.string().default(""),
-  icon: z.string().default("Building2"),
-  category: z.string().default(""),
-  order: z.number().default(0),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().max(5000).default(""),
+  image: safeUrlSchema.default(""),
+  icon: z.string().max(100).default("Building2"),
+  category: z.string().max(100).default(""),
+  order: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
-})
+}).strict()
 
 const environmentHighlightSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().default(""),
-  icon: z.string().default("CheckCircle2"),
-  order: z.number().default(0),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().max(5000).default(""),
+  icon: z.string().max(100).default("CheckCircle2"),
+  order: z.number().int().min(0).default(0),
   isVisible: z.boolean().default(true),
-})
+}).strict()
 
 // --- Includes & Formatting ---
 
@@ -160,7 +161,7 @@ export const facilitiesController = {
   },
 
   update: [
-    validate(facilitiesPageSchema),
+    validate(facilitiesPageSchema.partial()),
     async (req: Request, res: Response) => {
       const facilities = await prisma.facilitiesContent.findFirst()
       if (!facilities) { res.status(404).json({ success: false, error: "Facilities content not found" }); return }
@@ -187,28 +188,36 @@ export const facilitiesController = {
     },
   ],
 
-  updateFacilityItem: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.facilityItem.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Facility item not found" }); return }
-    const updated = await prisma.facilityItem.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+  updateFacilityItem: [
+    validate({ params: idParamSchema, body: facilityItemSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.facilityItem.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Facility item not found" }); return }
+      const updated = await prisma.facilityItem.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteFacilityItem: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.facilityItem.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Facility item not found" }); return }
-    await prisma.facilityItem.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+  deleteFacilityItem: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.facilityItem.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Facility item not found" }); return }
+      await prisma.facilityItem.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderFacilityItems: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
-    await Promise.all(items.map((item) => prisma.facilityItem.update({ where: { id: item.id }, data: { order: item.order } })))
-    res.json({ success: true })
-  },
+  reorderFacilityItems: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
+      await Promise.all(items.map((item) => prisma.facilityItem.update({ where: { id: item.id }, data: { order: item.order } })))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Environment Highlights CRUD ---
   createEnvironmentHighlight: [
@@ -221,26 +230,34 @@ export const facilitiesController = {
     },
   ],
 
-  updateEnvironmentHighlight: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.environmentHighlight.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Environment highlight not found" }); return }
-    const updated = await prisma.environmentHighlight.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+  updateEnvironmentHighlight: [
+    validate({ params: idParamSchema, body: environmentHighlightSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.environmentHighlight.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Environment highlight not found" }); return }
+      const updated = await prisma.environmentHighlight.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteEnvironmentHighlight: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.environmentHighlight.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Environment highlight not found" }); return }
-    await prisma.environmentHighlight.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+  deleteEnvironmentHighlight: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.environmentHighlight.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Environment highlight not found" }); return }
+      await prisma.environmentHighlight.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderEnvironmentHighlights: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
-    await Promise.all(items.map((item) => prisma.environmentHighlight.update({ where: { id: item.id }, data: { order: item.order } })))
-    res.json({ success: true })
-  },
+  reorderEnvironmentHighlights: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
+      await Promise.all(items.map((item) => prisma.environmentHighlight.update({ where: { id: item.id }, data: { order: item.order } })))
+      res.json({ success: true })
+    },
+  ],
 }

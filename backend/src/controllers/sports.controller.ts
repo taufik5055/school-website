@@ -3,60 +3,61 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, reorderSchema, safeUrlSchema } from "../schemas/common"
 
 // --- Zod Schemas ---
 
 const sportsPageSchema = z.object({
-  pageTitle: z.string().optional(),
-  heroEyebrow: z.string().optional(),
-  heroHeading: z.string().optional(),
-  heroDescription: z.string().optional(),
-  heroImage: z.string().optional(),
-  heroImageAlt: z.string().optional(),
+  pageTitle: z.string().max(255).optional(),
+  heroEyebrow: z.string().max(255).optional(),
+  heroHeading: z.string().max(255).optional(),
+  heroDescription: z.string().max(5000).optional(),
+  heroImage: safeUrlSchema.optional(),
+  heroImageAlt: z.string().max(255).optional(),
   isPublished: z.boolean().optional(),
-  philosophyTitle: z.string().optional(),
-  philosophyHeading: z.string().optional(),
-  philosophyDescription: z.string().optional(),
-  coachingTitle: z.string().optional(),
-  coachingDescription: z.string().optional(),
-  coachingImage: z.string().optional(),
-  coachingHighlights: z.array(z.string()).optional(),
-  ctaHeading: z.string().optional(),
-  ctaDescription: z.string().optional(),
-  ctaButtonLabel: z.string().optional(),
-  ctaDestination: z.string().optional(),
+  philosophyTitle: z.string().max(255).optional(),
+  philosophyHeading: z.string().max(255).optional(),
+  philosophyDescription: z.string().max(5000).optional(),
+  coachingTitle: z.string().max(255).optional(),
+  coachingDescription: z.string().max(5000).optional(),
+  coachingImage: safeUrlSchema.optional(),
+  coachingHighlights: z.array(z.string().max(255)).max(20).optional(),
+  ctaHeading: z.string().max(255).optional(),
+  ctaDescription: z.string().max(5000).optional(),
+  ctaButtonLabel: z.string().max(100).optional(),
+  ctaDestination: safeUrlSchema.optional(),
   ctaEnabled: z.boolean().optional(),
-  seoTitle: z.string().optional(),
-  seoDescription: z.string().optional(),
-  seoOgImage: z.string().optional(),
-})
+  seoTitle: z.string().max(255).optional(),
+  seoDescription: z.string().max(1000).optional(),
+  seoOgImage: safeUrlSchema.optional(),
+}).strict()
 
 const disciplineSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().default(""),
-  image: z.string().default(""),
-  icon: z.string().default("Activity"),
-  category: z.string().default(""),
-  order: z.number().default(0),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().max(5000).default(""),
+  image: safeUrlSchema.default(""),
+  icon: z.string().max(100).default("Activity"),
+  category: z.string().max(100).default(""),
+  order: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
-})
+}).strict()
 
 const achievementSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().default(""),
-  image: z.string().default(""),
-  year: z.string().default(""),
-  order: z.number().default(0),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().max(5000).default(""),
+  image: safeUrlSchema.default(""),
+  year: z.string().max(50).default(""),
+  order: z.number().int().min(0).default(0),
   isVisible: z.boolean().default(true),
-})
+}).strict()
 
 const pillarSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().default(""),
-  icon: z.string().default("CheckCircle2"),
-  order: z.number().default(0),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().max(5000).default(""),
+  icon: z.string().max(100).default("CheckCircle2"),
+  order: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
-})
+}).strict()
 
 // --- Includes & Formatting ---
 
@@ -188,7 +189,7 @@ export const sportsController = {
   },
 
   update: [
-    validate(sportsPageSchema),
+    validate(sportsPageSchema.partial()),
     async (req: Request, res: Response) => {
       const sports = await prisma.sportsContent.findFirst()
       if (!sports) { res.status(404).json({ success: false, error: "Sports content not found" }); return }
@@ -215,28 +216,36 @@ export const sportsController = {
     },
   ],
 
-  updateDiscipline: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.sportDiscipline.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Sport discipline not found" }); return }
-    const updated = await prisma.sportDiscipline.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+  updateDiscipline: [
+    validate({ params: idParamSchema, body: disciplineSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.sportDiscipline.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Sport discipline not found" }); return }
+      const updated = await prisma.sportDiscipline.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteDiscipline: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.sportDiscipline.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Sport discipline not found" }); return }
-    await prisma.sportDiscipline.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+  deleteDiscipline: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.sportDiscipline.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Sport discipline not found" }); return }
+      await prisma.sportDiscipline.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderDisciplines: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
-    await Promise.all(items.map((item) => prisma.sportDiscipline.update({ where: { id: item.id }, data: { order: item.order } })))
-    res.json({ success: true })
-  },
+  reorderDisciplines: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
+      await Promise.all(items.map((item) => prisma.sportDiscipline.update({ where: { id: item.id }, data: { order: item.order } })))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Achievements CRUD ---
   createAchievement: [
@@ -249,28 +258,36 @@ export const sportsController = {
     },
   ],
 
-  updateAchievement: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.sportsAchievement.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Sports achievement not found" }); return }
-    const updated = await prisma.sportsAchievement.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+  updateAchievement: [
+    validate({ params: idParamSchema, body: achievementSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.sportsAchievement.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Sports achievement not found" }); return }
+      const updated = await prisma.sportsAchievement.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteAchievement: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.sportsAchievement.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Sports achievement not found" }); return }
-    await prisma.sportsAchievement.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+  deleteAchievement: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.sportsAchievement.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Sports achievement not found" }); return }
+      await prisma.sportsAchievement.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderAchievements: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
-    await Promise.all(items.map((item) => prisma.sportsAchievement.update({ where: { id: item.id }, data: { order: item.order } })))
-    res.json({ success: true })
-  },
+  reorderAchievements: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
+      await Promise.all(items.map((item) => prisma.sportsAchievement.update({ where: { id: item.id }, data: { order: item.order } })))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Philosophy Pillars CRUD ---
   createPillar: [
@@ -283,26 +300,34 @@ export const sportsController = {
     },
   ],
 
-  updatePillar: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.philosophyPillar.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Philosophy pillar not found" }); return }
-    const updated = await prisma.philosophyPillar.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+  updatePillar: [
+    validate({ params: idParamSchema, body: pillarSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.philosophyPillar.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Philosophy pillar not found" }); return }
+      const updated = await prisma.philosophyPillar.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deletePillar: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.philosophyPillar.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Philosophy pillar not found" }); return }
-    await prisma.philosophyPillar.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+  deletePillar: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.philosophyPillar.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Philosophy pillar not found" }); return }
+      await prisma.philosophyPillar.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderPillars: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
-    await Promise.all(items.map((item) => prisma.philosophyPillar.update({ where: { id: item.id }, data: { order: item.order } })))
-    res.json({ success: true })
-  },
+  reorderPillars: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
+      await Promise.all(items.map((item) => prisma.philosophyPillar.update({ where: { id: item.id }, data: { order: item.order } })))
+      res.json({ success: true })
+    },
+  ],
 }

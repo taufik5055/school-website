@@ -3,41 +3,42 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, reorderSchema } from "../schemas/common"
 
 const admissionsSchema = z.object({
-  processTitle: z.string().min(1),
-  eligibilityTitle: z.string().min(1),
-  eligibilityText: z.string().min(1),
-  documentsTitle: z.string().min(1),
-  feeTitle: z.string().min(1),
-  datesTitle: z.string().min(1),
-})
+  processTitle: z.string().min(1).max(255),
+  eligibilityTitle: z.string().min(1).max(255),
+  eligibilityText: z.string().min(1).max(10000),
+  documentsTitle: z.string().min(1).max(255),
+  feeTitle: z.string().min(1).max(255),
+  datesTitle: z.string().min(1).max(255),
+}).strict()
 
 const admissionStepSchema = z.object({
-  title: z.string().min(1),
-  text: z.string().min(1),
-  order: z.number().default(0),
-})
+  title: z.string().min(1).max(255),
+  text: z.string().min(1).max(5000),
+  order: z.number().int().min(0).default(0),
+}).strict()
 
 const requiredDocumentSchema = z.object({
-  title: z.string().min(1),
-})
+  title: z.string().min(1).max(255),
+}).strict()
 
 const feeStructureSchema = z.object({
-  grade: z.string().min(1),
-  annualFee: z.string().min(1),
-})
+  grade: z.string().min(1).max(100),
+  annualFee: z.string().min(1).max(100),
+}).strict()
 
 const admissionDateSchema = z.object({
-  title: z.string().min(1),
-  date: z.string().min(1),
-})
+  title: z.string().min(1).max(255),
+  date: z.string().min(1).max(100),
+}).strict()
 
 const faqSchema = z.object({
-  question: z.string().min(1),
-  answer: z.string().min(1),
-  order: z.number().default(0),
-})
+  question: z.string().min(1).max(500),
+  answer: z.string().min(1).max(5000),
+  order: z.number().int().min(0).default(0),
+}).strict()
 
 const admissionsIncludes = {
   AdmissionStep: { orderBy: { order: "asc" as const } },
@@ -112,33 +113,41 @@ export const admissionsController = {
     },
   ],
 
-  updateStep: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.admissionStep.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Admission step not found" }); return }
+  updateStep: [
+    validate({ params: idParamSchema, body: admissionStepSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.admissionStep.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Admission step not found" }); return }
 
-    const updated = await prisma.admissionStep.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.admissionStep.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteStep: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.admissionStep.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Admission step not found" }); return }
+  deleteStep: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.admissionStep.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Admission step not found" }); return }
 
-    await prisma.admissionStep.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.admissionStep.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderSteps: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
+  reorderSteps: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
 
-    await Promise.all(items.map((item) =>
-      prisma.admissionStep.update({ where: { id: item.id }, data: { order: item.order } })
-    ))
-    res.json({ success: true })
-  },
+      await Promise.all(items.map((item) =>
+        prisma.admissionStep.update({ where: { id: item.id }, data: { order: item.order } })
+      ))
+      res.json({ success: true })
+    },
+  ],
 
   // --- Required Documents CRUD ---
   createDocument: [
@@ -154,23 +163,29 @@ export const admissionsController = {
     },
   ],
 
-  updateDocument: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.requiredDocument.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Document not found" }); return }
+  updateDocument: [
+    validate({ params: idParamSchema, body: requiredDocumentSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.requiredDocument.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Document not found" }); return }
 
-    const updated = await prisma.requiredDocument.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.requiredDocument.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteDocument: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.requiredDocument.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Document not found" }); return }
+  deleteDocument: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.requiredDocument.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Document not found" }); return }
 
-    await prisma.requiredDocument.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.requiredDocument.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
   // --- Fee Structures CRUD ---
   createFee: [
@@ -186,23 +201,29 @@ export const admissionsController = {
     },
   ],
 
-  updateFee: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.feeStructure.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Fee structure not found" }); return }
+  updateFee: [
+    validate({ params: idParamSchema, body: feeStructureSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.feeStructure.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Fee structure not found" }); return }
 
-    const updated = await prisma.feeStructure.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.feeStructure.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteFee: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.feeStructure.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Fee structure not found" }); return }
+  deleteFee: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.feeStructure.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Fee structure not found" }); return }
 
-    await prisma.feeStructure.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.feeStructure.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
   // --- Admission Dates CRUD ---
   createDate: [
@@ -218,23 +239,29 @@ export const admissionsController = {
     },
   ],
 
-  updateDate: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.admissionDate.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Admission date not found" }); return }
+  updateDate: [
+    validate({ params: idParamSchema, body: admissionDateSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.admissionDate.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Admission date not found" }); return }
 
-    const updated = await prisma.admissionDate.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.admissionDate.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteDate: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.admissionDate.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "Admission date not found" }); return }
+  deleteDate: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.admissionDate.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "Admission date not found" }); return }
 
-    await prisma.admissionDate.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.admissionDate.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
   // --- FAQs CRUD ---
   createFaq: [
@@ -250,31 +277,39 @@ export const admissionsController = {
     },
   ],
 
-  updateFaq: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.fAQ.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "FAQ not found" }); return }
+  updateFaq: [
+    validate({ params: idParamSchema, body: faqSchema.partial() }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.fAQ.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "FAQ not found" }); return }
 
-    const updated = await prisma.fAQ.update({ where: { id }, data: req.body })
-    res.json({ success: true, data: updated })
-  },
+      const updated = await prisma.fAQ.update({ where: { id }, data: req.body })
+      res.json({ success: true, data: updated })
+    },
+  ],
 
-  deleteFaq: async (req: Request, res: Response) => {
-    const { id } = req.params
-    const item = await prisma.fAQ.findUnique({ where: { id } })
-    if (!item) { res.status(404).json({ success: false, error: "FAQ not found" }); return }
+  deleteFaq: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const { id } = req.params
+      const item = await prisma.fAQ.findUnique({ where: { id } })
+      if (!item) { res.status(404).json({ success: false, error: "FAQ not found" }); return }
 
-    await prisma.fAQ.delete({ where: { id } })
-    res.json({ success: true, data: { id } })
-  },
+      await prisma.fAQ.delete({ where: { id } })
+      res.json({ success: true, data: { id } })
+    },
+  ],
 
-  reorderFaqs: async (req: Request, res: Response) => {
-    const { items } = req.body as { items: { id: string; order: number }[] }
-    if (!items || !Array.isArray(items)) { res.status(400).json({ success: false, error: "items array required" }); return }
+  reorderFaqs: [
+    validate(reorderSchema),
+    async (req: Request, res: Response) => {
+      const items = req.body.items as { id: string; order: number }[]
 
-    await Promise.all(items.map((item) =>
-      prisma.fAQ.update({ where: { id: item.id }, data: { order: item.order } })
-    ))
-    res.json({ success: true })
-  },
+      await Promise.all(items.map((item) =>
+        prisma.fAQ.update({ where: { id: item.id }, data: { order: item.order } })
+      ))
+      res.json({ success: true })
+    },
+  ],
 }

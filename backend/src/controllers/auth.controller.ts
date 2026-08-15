@@ -1,6 +1,13 @@
 import type { Request, Response } from "express"
 import { authService } from "../services/auth.service"
 import { prisma } from "../config/database"
+import { recordAuthSuccess, recordAuthFailure } from "../middleware/rateLimiter"
+import { z } from "zod"
+
+export const loginSchema = z.object({
+  email: z.string().email("Invalid email format").max(255, "Email is too long"),
+  password: z.string().min(1, "Password is required").max(256, "Password is too long"),
+}).strict()
 
 export const authController = {
   async login(req: Request, res: Response) {
@@ -8,6 +15,7 @@ export const authController = {
       const { email, password } = req.body
 
       const result = await authService.login(email, password)
+      recordAuthSuccess(email)
 
       res.status(200).json({
         success: true,
@@ -15,6 +23,10 @@ export const authController = {
         data: result,
       })
     } catch (error) {
+      if (req.body?.email) {
+        recordAuthFailure(req.body.email)
+      }
+
       res.status(401).json({
         success: false,
         message: error instanceof Error ? error.message : "Login failed",

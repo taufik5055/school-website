@@ -1,26 +1,28 @@
 import { Router } from "express"
 import { facilitiesController } from "../controllers/facilities.controller"
 import { authenticate, authorize } from "../middleware/auth"
+import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
 
 const router = Router()
 
 // Public route
-router.get("/", facilitiesController.getPublic)
+router.get("/", publicLimiter, facilitiesController.getPublic)
 
 // Admin/Editor routes
-router.get("/admin", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.getAdmin)
-router.patch("/", authenticate, authorize("ADMIN", "EDITOR"), ...facilitiesController.update)
+router.get("/admin", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.getAdmin)
+router.patch("/", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...facilitiesController.update)
 
 // Facility Items CRUD
-router.post("/items", authenticate, authorize("ADMIN", "EDITOR"), ...facilitiesController.createFacilityItem)
-router.patch("/items/:id", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.updateFacilityItem)
-router.delete("/items/:id", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.deleteFacilityItem)
-router.patch("/items-reorder", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.reorderFacilityItems)
+router.post("/items", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...facilitiesController.createFacilityItem)
+router.patch("/items/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.updateFacilityItem)
+router.delete("/items/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.deleteFacilityItem)
+router.patch("/items-reorder", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.reorderFacilityItems)
 
 // Environment Highlights CRUD
-router.post("/highlights", authenticate, authorize("ADMIN", "EDITOR"), ...facilitiesController.createEnvironmentHighlight)
-router.patch("/highlights/:id", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.updateEnvironmentHighlight)
-router.delete("/highlights/:id", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.deleteEnvironmentHighlight)
-router.patch("/highlights-reorder", authenticate, authorize("ADMIN", "EDITOR"), facilitiesController.reorderEnvironmentHighlights)
+router.post("/highlights", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, ...facilitiesController.createEnvironmentHighlight)
+router.patch("/highlights/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.updateEnvironmentHighlight)
+router.delete("/highlights/:id", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.deleteEnvironmentHighlight)
+router.patch("/highlights-reorder", authenticate, authorize("ADMIN", "EDITOR"), authenticatedLimiter, facilitiesController.reorderEnvironmentHighlights)
 
 export default router
+

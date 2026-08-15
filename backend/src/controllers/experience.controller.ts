@@ -3,37 +3,38 @@ import type { Request, Response, NextFunction } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, safeUrlSchema } from "../schemas/common"
 
 const stageSchema = z.object({
-  title: z.string().min(1),
-  slug: z.string().optional(),
-  description: z.string().min(1),
-  shortDescription: z.string().optional(),
-  icon: z.string().optional(),
-  image: z.string().optional(),
-  videoUrl: z.string().optional(),
-  highlights: z.array(z.string()).optional(),
-  sourceType: z.string().optional(),
-  sourceReference: z.string().optional(),
-  ctaLabel: z.string().optional(),
-  ctaLink: z.string().optional(),
-  order: z.number().optional(),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  slug: z.string().max(255).optional(),
+  description: z.string().min(1, "Description is required").max(5000, "Description is too long"),
+  shortDescription: z.string().max(1000).optional(),
+  icon: z.string().max(100).optional(),
+  image: safeUrlSchema.optional(),
+  videoUrl: safeUrlSchema.optional(),
+  highlights: z.array(z.string().max(255)).max(20).optional(),
+  sourceType: z.string().max(100).optional(),
+  sourceReference: z.string().max(255).optional(),
+  ctaLabel: z.string().max(100).optional(),
+  ctaLink: safeUrlSchema.optional(),
+  order: z.number().int().min(0).optional(),
   isPublished: z.boolean().optional(),
-})
+}).strict()
 
 const interestSchema = z.object({
-  title: z.string().min(1),
-  slug: z.string().optional(),
-  description: z.string().optional(),
-  icon: z.string().optional(),
-  image: z.string().optional(),
-  sourceType: z.string().optional(),
-  sourceReference: z.string().optional(),
-  ctaLabel: z.string().optional(),
-  ctaLink: z.string().optional(),
-  order: z.number().optional(),
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  slug: z.string().max(255).optional(),
+  description: z.string().max(5000).optional(),
+  icon: z.string().max(100).optional(),
+  image: safeUrlSchema.optional(),
+  sourceType: z.string().max(100).optional(),
+  sourceReference: z.string().max(255).optional(),
+  ctaLabel: z.string().max(100).optional(),
+  ctaLink: safeUrlSchema.optional(),
+  order: z.number().int().min(0).optional(),
   isPublished: z.boolean().optional(),
-})
+}).strict()
 
 const DEFAULT_STAGES = [
   {
@@ -221,9 +222,6 @@ async function ensureSeedData() {
     }
   }
 
-  // Fix stale destination data from earlier seeds.
-  // Only migrates KNOWN old defaults — does NOT overwrite intentionally customized values.
-  // Sports: if still pointing to old fallback /academics, correct to /sports
   await prisma.experienceInterest.updateMany({
     where: {
       slug: "sports",
@@ -235,7 +233,6 @@ async function ensureSeedData() {
     data: { sourceReference: "/sports", ctaLink: "/sports" },
   })
 
-  // Campus & Facilities: if still pointing to old fallback /about, correct to /facilities
   await prisma.experienceInterest.updateMany({
     where: {
       slug: "campus",
@@ -315,7 +312,7 @@ export const experienceController = {
   ],
 
   updateStage: [
-    validate(stageSchema.partial()),
+    validate({ params: idParamSchema, body: stageSchema.partial() }),
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const stage = await prisma.experienceStage.update({
@@ -332,14 +329,17 @@ export const experienceController = {
     },
   ],
 
-  deleteStage: async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      await prisma.experienceStage.delete({ where: { id: req.params.id } })
-      res.json({ success: true })
-    } catch (err) {
-      next(err)
-    }
-  },
+  deleteStage: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        await prisma.experienceStage.delete({ where: { id: req.params.id } })
+        res.json({ success: true })
+      } catch (err) {
+        next(err)
+      }
+    },
+  ],
 
   createInterest: [
     validate(interestSchema),
@@ -372,7 +372,7 @@ export const experienceController = {
   ],
 
   updateInterest: [
-    validate(interestSchema.partial()),
+    validate({ params: idParamSchema, body: interestSchema.partial() }),
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const interest = await prisma.experienceInterest.update({
@@ -389,12 +389,15 @@ export const experienceController = {
     },
   ],
 
-  deleteInterest: async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      await prisma.experienceInterest.delete({ where: { id: req.params.id } })
-      res.json({ success: true })
-    } catch (err) {
-      next(err)
-    }
-  },
+  deleteInterest: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        await prisma.experienceInterest.delete({ where: { id: req.params.id } })
+        res.json({ success: true })
+      } catch (err) {
+        next(err)
+      }
+    },
+  ],
 }

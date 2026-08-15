@@ -3,14 +3,15 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { idParamSchema, safeUrlSchema } from "../schemas/common"
 
 const eventSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().min(1),
-  date: z.string().or(z.date()),
-  venue: z.string().optional(),
-  image: z.string().optional(),
-})
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  description: z.string().min(1, "Description is required").max(10000, "Description is too long"),
+  date: z.string().refine((val) => !isNaN(Date.parse(val)), "Invalid date format").or(z.date()),
+  venue: z.string().max(255, "Venue is too long").optional().default(""),
+  image: safeUrlSchema.optional().default(""),
+}).strict()
 
 export const eventsController = {
   findAll: async (_req: Request, res: Response) => {
@@ -20,14 +21,17 @@ export const eventsController = {
     res.json({ success: true, data: events })
   },
 
-  findById: async (req: Request, res: Response) => {
-    const event = await prisma.event.findUnique({ where: { id: req.params.id } })
-    if (!event) {
-      res.status(404).json({ success: false, error: "Event not found" })
-      return
-    }
-    res.json({ success: true, data: event })
-  },
+  findById: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const event = await prisma.event.findUnique({ where: { id: req.params.id } })
+      if (!event) {
+        res.status(404).json({ success: false, error: "Event not found" })
+        return
+      }
+      res.json({ success: true, data: event })
+    },
+  ],
 
   create: [
     validate(eventSchema),
@@ -48,7 +52,7 @@ export const eventsController = {
   ],
 
   update: [
-    validate(eventSchema.partial()),
+    validate({ params: idParamSchema, body: eventSchema.partial() }),
     async (req: Request, res: Response) => {
       const existing = await prisma.event.findUnique({ where: { id: req.params.id } })
       if (!existing) {
@@ -67,13 +71,16 @@ export const eventsController = {
     },
   ],
 
-  remove: async (req: Request, res: Response) => {
-    const existing = await prisma.event.findUnique({ where: { id: req.params.id } })
-    if (!existing) {
-      res.status(404).json({ success: false, error: "Event not found" })
-      return
-    }
-    await prisma.event.delete({ where: { id: req.params.id } })
-    res.json({ success: true })
-  },
+  remove: [
+    validate({ params: idParamSchema }),
+    async (req: Request, res: Response) => {
+      const existing = await prisma.event.findUnique({ where: { id: req.params.id } })
+      if (!existing) {
+        res.status(404).json({ success: false, error: "Event not found" })
+        return
+      }
+      await prisma.event.delete({ where: { id: req.params.id } })
+      res.json({ success: true })
+    },
+  ],
 }

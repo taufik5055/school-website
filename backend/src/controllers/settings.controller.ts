@@ -3,21 +3,22 @@ import type { Request, Response } from "express"
 import { prisma } from "../config/database"
 import { z } from "zod"
 import { validate } from "../middleware/validate"
+import { safeUrlSchema } from "../schemas/common"
 
 const settingsSchema = z.object({
-  schoolName: z.string().min(1),
-  tagline: z.string().min(1),
-  logo: z.string().optional(),
-  phone: z.string().min(1),
-  email: z.string().email().optional().or(z.literal("")),
-  address: z.string().min(1),
-  googleMapsUrl: z.string().optional(),
-  facebookUrl: z.string().optional(),
-  instagramUrl: z.string().optional(),
-  twitterUrl: z.string().optional(),
-  youtubeUrl: z.string().optional(),
-  linkedinUrl: z.string().optional(),
-})
+  schoolName: z.string().min(1, "School name is required").max(255, "School name is too long"),
+  tagline: z.string().min(1, "Tagline is required").max(500, "Tagline is too long"),
+  logo: safeUrlSchema.optional(),
+  phone: z.string().min(1, "Phone is required").max(50, "Phone is too long"),
+  email: z.string().email("Invalid email address").max(255).optional().or(z.literal("")),
+  address: z.string().min(1, "Address is required").max(1000, "Address is too long"),
+  googleMapsUrl: safeUrlSchema.optional(),
+  facebookUrl: safeUrlSchema.optional(),
+  instagramUrl: safeUrlSchema.optional(),
+  twitterUrl: safeUrlSchema.optional(),
+  youtubeUrl: safeUrlSchema.optional(),
+  linkedinUrl: safeUrlSchema.optional(),
+}).strict()
 
 async function getOrCreateSettings() {
   let settings = await prisma.websiteSettings.findFirst()
