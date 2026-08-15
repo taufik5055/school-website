@@ -1,9 +1,9 @@
 import { randomUUID } from "crypto"
 import type { Request, Response } from "express"
-import { prisma } from "../config/database"
+import { prisma } from "../config/database.js"
 import { z } from "zod"
-import { validate } from "../middleware/validate"
-import { idParamSchema, reorderSchema } from "../schemas/common"
+import { validate } from "../middleware/validate.js"
+import { idParamSchema, reorderSchema } from "../schemas/common.js"
 
 const admissionsSchema = z.object({
   processTitle: z.string().min(1).max(255),

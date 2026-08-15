@@ -1,7 +1,7 @@
 import { Router } from "express"
-import { facilitiesController } from "../controllers/facilities.controller"
-import { authenticate, authorize } from "../middleware/auth"
-import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
+import { facilitiesController } from "../controllers/facilities.controller.js"
+import { authenticate, authorize } from "../middleware/auth.js"
+import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter.js"
 
 const router = Router()
 

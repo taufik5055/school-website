@@ -1,8 +1,8 @@
 import { randomUUID } from "crypto"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
-import { prisma } from "../config/database"
-import { env } from "../config/env"
+import { prisma } from "../config/database.js"
+import { env } from "../config/env.js"
 
 export const authService = {
   async login(email: string, password: string) {
