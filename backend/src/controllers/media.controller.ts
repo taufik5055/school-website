@@ -1,9 +1,9 @@
 import { randomUUID } from "crypto"
 import type { Request, Response } from "express"
-import { prisma } from "../config/database"
-import { uploadToCloudinary, deleteFromCloudinary, validateImageBuffer } from "../middleware/upload"
-import { validate } from "../middleware/validate"
-import { idParamSchema, paginationQuerySchema } from "../schemas/common"
+import { prisma } from "../config/database.js"
+import { uploadToCloudinary, deleteFromCloudinary, validateImageBuffer } from "../middleware/upload.js"
+import { validate } from "../middleware/validate.js"
+import { idParamSchema, paginationQuerySchema } from "../schemas/common.js"
 import { z } from "zod"
 
 const mediaBodySchema = z.object({

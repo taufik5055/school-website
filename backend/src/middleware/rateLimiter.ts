@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express"
 import rateLimit from "express-rate-limit"
-import { env } from "../config/env"
+import { env } from "../config/env.js"
 
 interface AccountState {
   failures: number

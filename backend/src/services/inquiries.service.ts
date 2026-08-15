@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto"
-import { prisma } from "../config/database"
-import type { CreateInquiryBody, UpdateInquiryBody } from "../types"
+import { prisma } from "../config/database.js"
+import type { CreateInquiryBody, UpdateInquiryBody } from '../types/index.js'
 
 export const inquiriesService = {
   async create(data: CreateInquiryBody) {

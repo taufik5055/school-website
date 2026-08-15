@@ -1,9 +1,9 @@
 import { randomUUID } from "crypto"
 import type { Request, Response } from "express"
-import { prisma } from "../config/database"
+import { prisma } from "../config/database.js"
 import { z } from "zod"
-import { validate } from "../middleware/validate"
-import { albumRouteIdParamSchema, albumIdParamSchema, imageIdParamSchema, safeUrlSchema } from "../schemas/common"
+import { validate } from "../middleware/validate.js"
+import { albumRouteIdParamSchema, albumIdParamSchema, imageIdParamSchema, safeUrlSchema } from "../schemas/common.js"
 
 const albumSchema = z.object({
   title: z.string().min(1, "Title is required").max(255, "Title is too long"),

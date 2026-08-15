@@ -1,7 +1,7 @@
 import type { Request, Response } from "express"
-import { authService } from "../services/auth.service"
-import { prisma } from "../config/database"
-import { recordAuthSuccess, recordAuthFailure } from "../middleware/rateLimiter"
+import { authService } from "../services/auth.service.js"
+import { prisma } from "../config/database.js"
+import { recordAuthSuccess, recordAuthFailure } from "../middleware/rateLimiter.js"
 import { z } from "zod"
 
 export const loginSchema = z.object({

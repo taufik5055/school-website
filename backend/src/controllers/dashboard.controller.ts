@@ -1,5 +1,5 @@
 import type { Request, Response } from "express"
-import { dashboardService } from "../services/dashboard.service"
+import { dashboardService } from "../services/dashboard.service.js"
 
 export const dashboardController = {
   getStats: async (_req: Request, res: Response) => {

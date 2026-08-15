@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from "express"
-import { prisma } from "../config/database"
-import { authService } from "../services/auth.service"
+import { prisma } from "../config/database.js"
+import { authService } from "../services/auth.service.js"
 import { z } from "zod"
-import { validate } from "../middleware/validate"
-import { idParamSchema } from "../schemas/common"
+import { validate } from "../middleware/validate.js"
+import { idParamSchema } from "../schemas/common.js"
 
 const createSchema = z.object({
   email: z.string().email("Invalid email address").max(255, "Email is too long"),

@@ -1,6 +1,6 @@
 import multer from "multer"
-import { cloudinary } from "../config/cloudinary"
-import { env } from "../config/env"
+import { cloudinary } from "../config/cloudinary.js"
+import { env } from "../config/env.js"
 import type { Request, Response, NextFunction } from "express"
 
 const storage = multer.memoryStorage()
