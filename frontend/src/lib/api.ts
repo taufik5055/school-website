@@ -1,6 +1,22 @@
 import type { AuthResponse, HomeContent, AboutContent, AdmissionsContent, AcademicsContent, GalleryAlbum, Notice, Inquiry, InquiryCreate, WebsiteSettings, MediaAsset, PaginatedResponse, User, Event, WhyChooseItem, Testimonial, CoreValue, InfrastructureItem, Achievement, Programme, Department, Facility, CurriculumHighlight, AdmissionStep, RequiredDocument, FeeStructure, AdmissionDate, FAQ, ExperienceStage, ExperienceInterest, SportsContent, SportDiscipline, SportsAchievement, PhilosophyPillar, FacilitiesContent, FacilityItem, EnvironmentHighlight } from "@/types"
 
-const BASE = typeof window === "undefined" ? (process.env.BACKEND_INTERNAL_URL || "http://localhost:5000/api") : "/api"
+function getBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    return "/api"
+  }
+  const raw =
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:5000"
+
+  let clean = raw.trim().replace(/\/+$/, "")
+  if (!clean.endsWith("/api")) {
+    clean = `${clean}/api`
+  }
+  return clean
+}
+
+const BASE = getBaseUrl()
 
 function getHeaders(): HeadersInit {
   const headers: HeadersInit = { "Content-Type": "application/json" }

@@ -1,5 +1,22 @@
 import type { NextConfig } from "next"
 
+function getBackendUrl(): string {
+  const raw =
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:5000"
+
+  let clean = raw.trim().replace(/\/+$/, "")
+
+  if (clean.endsWith("/api")) {
+    clean = clean.slice(0, -4).replace(/\/+$/, "")
+  }
+
+  return clean
+}
+
+const backendUrl = getBackendUrl()
+
 const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
@@ -12,7 +29,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      { source: "/api/:path*", destination: "http://localhost:5000/api/:path*" },
+      { source: "/api/:path*", destination: `${backendUrl}/api/:path*` },
     ]
   },
 }
