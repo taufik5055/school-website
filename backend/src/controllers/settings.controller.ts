@@ -1,9 +1,9 @@
 import { randomUUID } from "crypto"
 import type { Request, Response } from "express"
-import { prisma } from "../config/database"
+import { prisma } from "../config/database.js"
 import { z } from "zod"
-import { validate } from "../middleware/validate"
-import { safeUrlSchema } from "../schemas/common"
+import { validate } from "../middleware/validate.js"
+import { safeUrlSchema } from "../schemas/common.js"
 
 const settingsSchema = z.object({
   schoolName: z.string().min(1, "School name is required").max(255, "School name is too long"),

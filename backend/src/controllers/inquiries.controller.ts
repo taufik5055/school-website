@@ -1,8 +1,8 @@
 import type { Request, Response } from "express"
-import { inquiriesService } from "../services/inquiries.service"
-import { validate } from "../middleware/validate"
+import { inquiriesService } from "../services/inquiries.service.js"
+import { validate } from "../middleware/validate.js"
 import { z } from "zod"
-import { idParamSchema, inquiriesQuerySchema } from "../schemas/common"
+import { idParamSchema, inquiriesQuerySchema } from "../schemas/common.js"
 
 const createSchema = z.object({
   name: z.string().min(1, "Name is required").max(255, "Name is too long"),

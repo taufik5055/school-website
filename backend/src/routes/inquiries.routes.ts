@@ -1,7 +1,7 @@
 import { Router } from "express"
-import { inquiriesController } from "../controllers/inquiries.controller"
-import { authenticate } from "../middleware/auth"
-import { inquiryLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
+import { inquiriesController } from "../controllers/inquiries.controller.js"
+import { authenticate } from "../middleware/auth.js"
+import { inquiryLimiter, authenticatedLimiter } from "../middleware/rateLimiter.js"
 
 const router = Router()
 router.post("/", inquiryLimiter, ...inquiriesController.create)

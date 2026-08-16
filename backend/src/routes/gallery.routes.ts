@@ -1,7 +1,7 @@
 import { Router } from "express"
-import { galleryController } from "../controllers/gallery.controller"
-import { authenticate, authorize } from "../middleware/auth"
-import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
+import { galleryController } from "../controllers/gallery.controller.js"
+import { authenticate, authorize } from "../middleware/auth.js"
+import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter.js"
 
 const router = Router()
 router.get("/", publicLimiter, galleryController.findAllAlbums)

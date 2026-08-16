@@ -1,7 +1,7 @@
 import { Router } from "express"
-import { noticesController } from "../controllers/notices.controller"
-import { authenticate, authorize } from "../middleware/auth"
-import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter"
+import { noticesController } from "../controllers/notices.controller.js"
+import { authenticate, authorize } from "../middleware/auth.js"
+import { publicLimiter, authenticatedLimiter } from "../middleware/rateLimiter.js"
 
 const router = Router()
 router.get("/", publicLimiter, noticesController.findAll)
