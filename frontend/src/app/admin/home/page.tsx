@@ -67,7 +67,31 @@ export default function HomeManagementPage() {
     setSaved(false)
     setError(null)
     try {
-      const updated = await api.home.update(data)
+      const payload: Partial<HomeContent> = {
+        heroTitle: data.heroTitle,
+        heroSubtitle: data.heroSubtitle,
+        heroCtaText: data.heroCtaText,
+        heroImage: data.heroImage,
+        heroImages: data.heroImages,
+
+        introTitle: data.introTitle,
+        introText: data.introText,
+
+        principalName: data.principalName,
+        principalTitle: data.principalTitle,
+        principalMessage: data.principalMessage,
+        principalImage: data.principalImage,
+
+        statStudents: data.statStudents,
+        statFaculty: data.statFaculty,
+        statYears: data.statYears,
+        statPassRate: data.statPassRate,
+
+        ctaTitle: data.ctaTitle,
+        ctaSubtitle: data.ctaSubtitle,
+      }
+
+      const updated = await api.home.update(payload)
       setData(updated)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
